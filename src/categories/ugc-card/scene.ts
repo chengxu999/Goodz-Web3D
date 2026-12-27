@@ -54,7 +54,7 @@ export const UGC_CARD_SHADOWS = {
     unityBias: 0.05,
     unityNormalBias: 0.4,
     unitySoftShadowQuality: 1,
-    mapSize: 4096
+    mapSize: 2048
   },
   directionalViolet: {
     ...UNITY_SHADOWS.additionalDirectional,
