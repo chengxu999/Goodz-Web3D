@@ -4,7 +4,7 @@ import test from "node:test";
 import { BLOCK_GLASS, BLOCK_STICKERS } from "./presets.ts";
 
 globalThis.window = { location: { search: "" } };
-const { blockScene } = await import("./scene.ts");
+const { blockScene, BLOCK_LIGHTS } = await import("./scene.ts");
 
 const publicRoot = new URL("../../../public/", import.meta.url);
 
@@ -56,4 +56,21 @@ test("方砖内外侧壁使用相反剔除和独立折射参数，透明层不�
       [2603, 2, 0, -0.002, 0.4]
     ]
   );
+});
+
+test("方砖向两侧转动时印刷面保留直射光", () => {
+  const illumination = (yawDegrees) => {
+    const yaw = yawDegrees * Math.PI / 180;
+    return Object.values(BLOCK_LIGHTS).reduce((sum, { direction, intensity, color }) => {
+      const incidence = direction.z * Math.cos(yaw) + direction.x * Math.sin(yaw);
+      return sum + Math.max(0, incidence) * intensity * (color.r + color.g + color.b);
+    }, 0);
+  };
+  const front = illumination(0);
+  for (let angle = 10; angle <= 50; angle += 10) {
+    const left = illumination(angle);
+    const right = illumination(-angle);
+    assert.ok(Math.min(left, right) > 0.75 * front);
+    assert.ok(Math.abs(left - right) < 0.2 * front);
+  }
 });

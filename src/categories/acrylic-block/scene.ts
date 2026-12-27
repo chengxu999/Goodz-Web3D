@@ -31,7 +31,8 @@ export function blockScene(id: BlockItem["id"]) {
 export const BLOCK_LIGHTS = {
   directionalKey: {
     position: new Vector3(0, 3, 2),
-    direction: new Vector3(-0.582563, -0.766044, 0.271654),
+    // 保持正面照度，减小主光的水平偏角，让印刷面左转时仍能接到主光。
+    direction: new Vector3(-0.225, -0.935724, 0.271654),
     // 7000 K 主光，Glass 直接读取线性光色。
     color: new Color3(0.95945674, 0.9547153, 1).toLinearSpace(true),
     intensity: 0.023
@@ -40,6 +41,6 @@ export const BLOCK_LIGHTS = {
     position: new Vector3(0, 3.7, 2.16),
     direction: new Vector3(0.819152, 0.573576, 0),
     color: new Color3(0.8826304, 0.7877358, 1).toLinearSpace(true),
-    intensity: 0.01
+    intensity: 0.015
   }
 };
