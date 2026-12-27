@@ -283,6 +283,36 @@ uniform float dirtScaleX;
 uniform float dirtScaleY;
 uniform float dirtOffsetX;
 uniform float dirtOffsetY;
+uniform vec2 sceneTexel;
+uniform vec4 sceneClear;
+uniform float clearTolerance;
+
+bool isBackground(vec4 value) {
+  return all(lessThan(abs(value - sceneClear), vec4(clearTolerance)));
+}
+
+// Only average across the silhouette. Keep straight alpha for the browser compositor.
+vec4 resolveSilhouette(vec4 center) {
+  vec4 left = texture2D(sceneTexture, vUV - vec2(sceneTexel.x, 0.0));
+  vec4 right = texture2D(sceneTexture, vUV + vec2(sceneTexel.x, 0.0));
+  vec4 up = texture2D(sceneTexture, vUV + vec2(0.0, sceneTexel.y));
+  vec4 down = texture2D(sceneTexture, vUV - vec2(0.0, sceneTexel.y));
+  bool bg = isBackground(center);
+  if (bg == isBackground(left) && bg == isBackground(right) &&
+      bg == isBackground(up) && bg == isBackground(down)) {
+    return center;
+  }
+  vec4 sum = vec4(0.0);
+  for (int y = -1; y <= 1; ++y) {
+    for (int x = -1; x <= 1; ++x) {
+      vec4 tap = texture2D(sceneTexture, vUV + vec2(float(x), float(y)) * sceneTexel);
+      float weight = (2.0 - abs(float(x))) * (2.0 - abs(float(y)));
+      sum += vec4(tap.rgb * tap.a, tap.a) * weight;
+    }
+  }
+  return vec4(sum.rgb / max(sum.a, 0.0001), sum.a / 16.0);
+}
+
 vec3 srgbToLinear(vec3 color) {
   vec3 c = max(color, vec3(0.0));
   vec3 lo = c / 12.92;
@@ -290,7 +320,7 @@ vec3 srgbToLinear(vec3 color) {
   return mix(lo, hi, step(vec3(0.04045), c));
 }
 void main(void) {
-  vec4 sceneColor = texture2D(sceneTexture, vUV);
+  vec4 sceneColor = resolveSilhouette(texture2D(sceneTexture, vUV));
   vec3 bloom = texture2D(textureSampler, vUV).rgb * bloomIntensity;
   vec2 dirtUv = vUV * vec2(dirtScaleX, dirtScaleY) + vec2(dirtOffsetX, dirtOffsetY);
   vec3 dirt = srgbToLinear(texture2D(lensDirtTexture, dirtUv).rgb);
@@ -471,6 +501,9 @@ function createUnityBloomPyramid(
     createUnityBloomHoldPass(`unity-bloom-hold-up-${i}`, mipScale(i), camera, engine);
   }
 
+  // A full 8-bit step would also pick up dark ink on the opaque background.
+  const caps = engine.getCaps();
+  const opaqueTolerance = caps.textureHalfFloatRender || caps.textureFloatRender ? 0.00001 : 0.5 / 255;
   const merge = createUnityBloomPostProcess(
     "unity-bloom-merge",
     "unityBloomMerge",
@@ -481,7 +514,10 @@ function createUnityBloomPyramid(
       "dirtScaleX",
       "dirtScaleY",
       "dirtOffsetX",
-      "dirtOffsetY"
+      "dirtOffsetY",
+      "sceneTexel",
+      "sceneClear",
+      "clearTolerance"
     ],
     ["sceneTexture", "lensDirtTexture"],
     1,
@@ -491,6 +527,9 @@ function createUnityBloomPyramid(
   merge.externalTextureSamplerBinding = true;
   merge.onApply = (effect) => {
     const dirtScaleOffset = getUnityLensDirtScaleOffset(engine, lensDirtTexture);
+    effect.setFloat2("sceneTexel", 1 / sceneCopy.width, 1 / sceneCopy.height);
+    effect.setDirectColor4("sceneClear", scene.clearColor);
+    effect.setFloat("clearTolerance", scene.clearColor.a === 0 ? 0.5 / 255 : opaqueTolerance);
     // sceneCopy outputs into the half-res prefilter target, so bind its input to keep the main image full-res.
     effect.setTextureFromPostProcess("sceneTexture", sceneCopy);
     effect.setTextureFromPostProcessOutput("textureSampler", finalBloom);
