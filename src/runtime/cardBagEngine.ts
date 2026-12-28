@@ -25,6 +25,7 @@ import {
   waitForDrawableEngine
 } from "../platform/webgl";
 import { disableBabylonParallelShaderCompilation } from "../platform/babylonShaderCompileGuard";
+import { webglEngineOptions } from "../platform/webglContextLifecycle";
 import { assertViewerCanvasConnected } from "./lifecycle/viewerResourceLifecycle";
 
 function debugEvent(prefix: string | undefined, name: string) {
@@ -36,6 +37,7 @@ export async function createCardBagEngine({
   item,
   debugPrefix,
   renderDevicePixelRatio,
+  restoreWebGLContext,
   loadingTimeline,
   engineAntialias: requestedEngineAntialias,
   postProcessingEnabled,
@@ -45,6 +47,7 @@ export async function createCardBagEngine({
   item: { id: string; thumbnailUrl: string };
   debugPrefix?: string;
   renderDevicePixelRatio?: number;
+  restoreWebGLContext?: boolean;
   loadingTimeline?: LoadingTimelineContext;
   engineAntialias?: boolean;
   postProcessingEnabled: boolean;
@@ -84,15 +87,7 @@ export async function createCardBagEngine({
   }
   assertViewerCanvasConnected(canvas, signal);
 
-  const engineOptions = {
-    antialias: engineAntialias,
-    alpha: true,
-    stencil: true,
-    preserveDrawingBuffer: USE_IOS_SAFARI_NATIVE_CONTEXT,
-    premultipliedAlpha: false,
-    disableWebGL2Support: false,
-    doNotHandleContextLost: false
-  };
+  const engineOptions = webglEngineOptions(engineAntialias, USE_IOS_SAFARI_NATIVE_CONTEXT, restoreWebGLContext);
 
   let engine!: Engine;
   try {

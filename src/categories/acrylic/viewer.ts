@@ -33,6 +33,7 @@ export async function createAcrylicViewer(
     renderDevicePixelRatio: options.renderDevicePixelRatio,
     loadingTimeline: options.loadingTimeline,
     signal: options.signal,
+    restoreWebGLContext: options.restoreWebGLContext,
     displayRegion: options.displayRegion,
     displayRegionFitRatio: 0.75,
     transparentBackground: options.transparentBackground,

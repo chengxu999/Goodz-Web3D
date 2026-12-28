@@ -8,6 +8,18 @@ type WebglContextWithExtensions = {
 
 const WEBGL_CONTEXT_NAMES = ["webgl2", "webgl", "experimental-webgl"] as const;
 
+export function webglEngineOptions(antialias: boolean, preserveDrawingBuffer: boolean, restoreWebGLContext = true) {
+  return {
+    antialias,
+    alpha: true,
+    stencil: true,
+    preserveDrawingBuffer,
+    premultipliedAlpha: false,
+    disableWebGL2Support: false,
+    doNotHandleContextLost: !restoreWebGLContext
+  };
+}
+
 export function releaseCanvasWebglContext(
   canvas: Pick<HTMLCanvasElement, "getContext" | "width" | "height">
 ): boolean {

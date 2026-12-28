@@ -61,6 +61,9 @@ export type MountGoodzViewerOptions = {
   apiBaseUrl?: string;
   assetVersion?: string;
   pixelRatio?: number;
+  /** Default true. Set false only if the host remounts the viewer on webglcontextlost.
+   * This lets the engine discard CPU copies of uploaded resources. */
+  restoreWebGLContext?: boolean;
   className?: string;
   ariaLabel?: string;
   /**
@@ -513,6 +516,7 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
       signal.throwIfAborted();
       return categoryModule.createGoodzViewer(slotCanvas, category as GoodzCategory, item, {
         renderDevicePixelRatio,
+        restoreWebGLContext: options.restoreWebGLContext,
         displayRegion: currentDisplayRegion,
         transparentBackground,
         assetUrl: resolveAssetUrl,

@@ -31,6 +31,7 @@ export type CatalogCategory<TItem extends CatalogItemBase, TSharedAssets> = {
 
 export type CategoryViewerOptions = {
   renderDevicePixelRatio?: number;
+  restoreWebGLContext?: boolean;
   loadingTimeline?: LoadingTimelineContext;
   /**
    * Target square region in CSS pixels relative to the container top-left.

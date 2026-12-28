@@ -34,6 +34,7 @@ export async function createUgcBadgeViewer(
     renderDevicePixelRatio: options.renderDevicePixelRatio,
     loadingTimeline: options.loadingTimeline,
     signal: options.signal,
+    restoreWebGLContext: options.restoreWebGLContext,
     displayRegion: options.displayRegion,
     displayRegionFitRatio: 0.72,
     transparentBackground: options.transparentBackground,

@@ -90,6 +90,7 @@ export async function createPhysicalPackViewer(
     renderDevicePixelRatio: options.renderDevicePixelRatio,
     loadingTimeline: options.loadingTimeline,
     signal: options.signal,
+    restoreWebGLContext: options.restoreWebGLContext,
     displayRegion: options.displayRegion,
     transparentBackground: options.transparentBackground,
     debugPrefix: "physical.pack.",
