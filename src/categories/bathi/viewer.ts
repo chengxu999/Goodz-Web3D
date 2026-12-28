@@ -102,7 +102,7 @@ export async function createBathiViewer(
     centerImportedAsset: false,
     visualRootYawDegrees: 180,
     mobileFramingCentering: false,
-    frameWithProjection: usesBadge004,
+    frameWithProjection: usesBadge004 || Boolean(options.displayRegion),
     modelUrl,
     scene: {
       ...BATHI_SCENE,

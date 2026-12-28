@@ -36,6 +36,7 @@ export async function createUgcBadgeViewer(
     signal: options.signal,
     displayRegion: options.displayRegion,
     displayRegionFitRatio: 0.72,
+    frameWithProjection: Boolean(options.displayRegion),
     transparentBackground: options.transparentBackground,
     debugPrefix: "ugc-badge.",
     cameraName: "UgcBadgeCamera",
