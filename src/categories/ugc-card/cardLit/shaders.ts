@@ -1,34 +1,19 @@
 import { Effect } from "@babylonjs/core/Materials/effect";
+import { FACE_LAYERS } from "./faceLayers";
 
 export const UNITY_CARD_LIT_SHADER_NAME = "ugcCardLitBack";
 export const UNITY_CARD_LIT_FACE_SHADER_NAME = "ugcCardLitFace";
 
 // 正面材质把 13 张 2D 贴图打包进一个 sampler2DArray(参考 src/card 的做法),
 // 否则 18 个 sampler 超过 WebGL2 下限 MAX_TEXTURE_IMAGE_UNITS=16。
-// 层顺序必须和 faceMaterial.ts 的打包顺序一致。
-export const CARD_LIT_FACE_TEX_ARRAY_LAYERS = {
-  mainTex: 0,
-  normalMap: 1,
-  laserMaskTex: 2,
-  laserNormalMap: 3,
-  laserRampTex: 4,
-  lightRampTex: 5,
-  glossOilDistortTex: 6,
-  glossOilMaskTex: 7,
-  laserDistortTex: 8,
-  hotStampingMaskTex: 9,
-  hotStampingDistortTex: 10,
-  refPatternMaskTex: 11,
-  refPatternNormalTex: 12
-} as const;
-
 function buildCardLitFaceFragmentSource(backFragmentSource: string): string {
   let source = backFragmentSource;
-  for (const [sampler, layer] of Object.entries(CARD_LIT_FACE_TEX_ARRAY_LAYERS)) {
+  for (const [sampler, layer, channel] of FACE_LAYERS) {
+    const swizzle = channel === undefined ? "" : "." + "rgba"[channel].repeat(4);
     source = source.split(`uniform sampler2D ${sampler};`).join("");
     source = source.replace(
       new RegExp(`texture2D\\(${sampler}, ([^)]+)\\)`, "g"),
-      `texture(cardLitTexArray, vec3($1, ${layer}.0))`
+      `texture(cardLitTexArray, vec3($1, ${layer}.0))${swizzle}`
     );
   }
   return source.replace(

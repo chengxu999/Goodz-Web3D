@@ -23,7 +23,6 @@ import { isFrontSurfaceMaterialName, replaceSurfaceMaterial } from "../../../car
 import { loadSharedImageElement } from "../../../platform/imageLimits";
 import { writeDebugLog } from "../../../debug/log";
 import {
-  CARD_LIT_FACE_TEX_ARRAY_LAYERS,
   registerUnityCardLitShaders,
   UNITY_CARD_LIT_FACE_SHADER_NAME
 } from "./shaders";
@@ -34,6 +33,7 @@ import {
   type UnityCardLitBackAssets,
   type UnityCardLitBackConfig
 } from "./material";
+import { FACE_LAYERS, FACE_DEPTH, packFaceSource } from "./faceLayers";
 import { createImageCubemapTexture } from "../../../rendering/cubemap/texture";
 
 // 正面 13 张 2D 贴图打包成一个 sampler2DArray(对应 shader 里的 cardLitTexArray),
@@ -45,8 +45,6 @@ const CARD_LIT_FACE_SAMPLERS = [
   "reflectionTex",
   ...UNITY_SHADOW_SHADER_SAMPLERS
 ] as const;
-
-const CARD_LIT_FACE_TEX_ARRAY_LAYER_COUNT = Object.keys(CARD_LIT_FACE_TEX_ARRAY_LAYERS).length;
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {
   // 走全局共享缓存,和尺寸校验器复用同一张已加载图片
@@ -66,26 +64,6 @@ function resizeImageToPixels(
   return new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength);
 }
 
-function fillArrayLayer(
-  packed: Uint8Array,
-  layer: number,
-  width: number,
-  height: number,
-  r: number,
-  g: number,
-  b: number,
-  a: number
-) {
-  const offset = layer * width * height * 4;
-  for (let i = 0; i < width * height; i += 1) {
-    const o = offset + i * 4;
-    packed[o] = r;
-    packed[o + 1] = g;
-    packed[o + 2] = b;
-    packed[o + 3] = a;
-  }
-}
-
 function createCardLitFaceTextureArray(
   scene: Scene,
   packed: Uint8Array,
@@ -97,7 +75,7 @@ function createCardLitFaceTextureArray(
     packed,
     width,
     height,
-    CARD_LIT_FACE_TEX_ARRAY_LAYER_COUNT,
+    FACE_DEPTH,
     scene,
     true,
     false,
@@ -111,36 +89,28 @@ function createCardLitFaceTextureArray(
 }
 
 function createFallbackFaceTextureArray(scene: Scene): RawTexture2DArray {
-  const packed = new Uint8Array(4 * CARD_LIT_FACE_TEX_ARRAY_LAYER_COUNT);
-  for (let layer = 0; layer < CARD_LIT_FACE_TEX_ARRAY_LAYER_COUNT; layer += 1) {
-    const o = layer * 4;
-    const isNormalLayer = layer === CARD_LIT_FACE_TEX_ARRAY_LAYERS.normalMap
-      || layer === CARD_LIT_FACE_TEX_ARRAY_LAYERS.laserNormalMap
-      || layer === CARD_LIT_FACE_TEX_ARRAY_LAYERS.refPatternNormalTex;
-    packed[o] = isNormalLayer ? 128 : 255;
-    packed[o + 1] = isNormalLayer ? 128 : 255;
-    packed[o + 2] = 255;
-    packed[o + 3] = 255;
-  }
+  const packed = new Uint8Array(4 * FACE_DEPTH);
+  for (const source of FACE_LAYERS) packFaceSource(packed, 4, source, null);
   return createCardLitFaceTextureArray(scene, packed, 1, 1);
 }
 
 function faceTextureArrayUrls(assets: UnityCardLitFaceAssets): string[] {
-  const urls: string[] = new Array(CARD_LIT_FACE_TEX_ARRAY_LAYER_COUNT).fill("");
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.mainTex] = assets.mainTexture;
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.normalMap] = assets.normalTexture;
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.laserMaskTex] = assets.laserMaskTexture;
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.laserNormalMap] = assets.laserNormalTexture;
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.laserRampTex] = assets.laserRampTexture;
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.lightRampTex] = assets.lightRampTexture;
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.glossOilDistortTex] = assets.glossOilDistortTexture;
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.glossOilMaskTex] = assets.glossOilMaskTexture;
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.laserDistortTex] = assets.laserDistortTexture;
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.hotStampingMaskTex] = assets.hotStampingMaskTexture;
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.hotStampingDistortTex] = assets.hotStampingDistortTexture;
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.refPatternMaskTex] = assets.refPatternMaskTexture;
-  urls[CARD_LIT_FACE_TEX_ARRAY_LAYERS.refPatternNormalTex] = assets.refPatternNormalTexture;
-  return urls;
+  const urls = {
+    mainTex: assets.mainTexture,
+    normalMap: assets.normalTexture,
+    laserMaskTex: assets.laserMaskTexture,
+    laserNormalMap: assets.laserNormalTexture,
+    laserRampTex: assets.laserRampTexture,
+    lightRampTex: assets.lightRampTexture,
+    glossOilDistortTex: assets.glossOilDistortTexture,
+    glossOilMaskTex: assets.glossOilMaskTexture,
+    laserDistortTex: assets.laserDistortTexture,
+    hotStampingMaskTex: assets.hotStampingMaskTexture,
+    hotStampingDistortTex: assets.hotStampingDistortTexture,
+    refPatternMaskTex: assets.refPatternMaskTexture,
+    refPatternNormalTex: assets.refPatternNormalTexture
+  };
+  return FACE_LAYERS.map(([name]) => urls[name]);
 }
 
 export type CardLitFacePreloadedImages = (HTMLImageElement | null)[];
@@ -166,14 +136,14 @@ async function loadCardLitFaceTextureArray(
   writeDebugLog("info", "loading.cardLitFace.textureArray.start");
   try {
     const images = await (preloadedImages ?? preloadCardLitFaceImages(assets));
-    const mainImage = images[CARD_LIT_FACE_TEX_ARRAY_LAYERS.mainTex];
+    const mainImage = images[0];
     if (!mainImage) {
       throw new Error("Card_Lit 正面缺少主图");
     }
     const width = mainImage.naturalWidth;
     const height = mainImage.naturalHeight;
     const layerBytes = width * height * 4;
-    const packed = new Uint8Array(layerBytes * CARD_LIT_FACE_TEX_ARRAY_LAYER_COUNT);
+    const packed = new Uint8Array(layerBytes * FACE_DEPTH);
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -183,21 +153,11 @@ async function loadCardLitFaceTextureArray(
 
     // 按 16ms 预算分批让出主线程,不逐层等待动画帧,避免反复渲染占位材质拖慢上传。
     // 无图的层填默认值(法线层平整、其余白色)。
-    for (let layer = 0; layer < CARD_LIT_FACE_TEX_ARRAY_LAYER_COUNT; layer += 1) {
-      const image = images[layer];
-      if (image) {
-        packed.set(resizeImageToPixels(context, image, width, height), layer * layerBytes);
-      } else {
-        const isNormalLayer = layer === CARD_LIT_FACE_TEX_ARRAY_LAYERS.normalMap
-          || layer === CARD_LIT_FACE_TEX_ARRAY_LAYERS.laserNormalMap
-          || layer === CARD_LIT_FACE_TEX_ARRAY_LAYERS.refPatternNormalTex;
-        if (isNormalLayer) {
-          fillArrayLayer(packed, layer, width, height, 128, 128, 255, 255);
-        } else {
-          fillArrayLayer(packed, layer, width, height, 255, 255, 255, 255);
-        }
-      }
-      if (performance.now() - batchStartedAt >= 16 && layer < CARD_LIT_FACE_TEX_ARRAY_LAYER_COUNT - 1) {
+    for (const [index, source] of FACE_LAYERS.entries()) {
+      const image = images[index];
+      const pixels = image ? resizeImageToPixels(context, image, width, height) : null;
+      packFaceSource(packed, layerBytes, source, pixels);
+      if (performance.now() - batchStartedAt >= 16 && index < FACE_LAYERS.length - 1) {
         await new Promise((resolve) => setTimeout(resolve, 0));
         batchStartedAt = performance.now();
       }
