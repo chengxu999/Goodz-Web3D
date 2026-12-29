@@ -9,7 +9,7 @@ type WebglContextWithExtensions = {
 const WEBGL_CONTEXT_NAMES = ["webgl2", "webgl", "experimental-webgl"] as const;
 
 export function releaseCanvasWebglContext(
-  canvas: Pick<HTMLCanvasElement, "getContext">
+  canvas: Pick<HTMLCanvasElement, "getContext" | "width" | "height">
 ): boolean {
   for (const contextName of WEBGL_CONTEXT_NAMES) {
     let context: WebglContextWithExtensions | null;
@@ -28,6 +28,8 @@ export function releaseCanvasWebglContext(
       if (!extension) {
         return false;
       }
+      // WebKit can only shrink the drawing buffer while the context is live.
+      canvas.width = canvas.height = 1;
       extension.loseContext();
       return true;
     } catch {

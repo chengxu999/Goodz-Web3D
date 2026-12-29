@@ -92,7 +92,8 @@ function createDirectionalShadowBinding(
   light.autoCalcShadowZBounds = true;
   light.shadowOrthoScale = settings.shadowOrthoScale;
 
-  const generator = new ShadowGenerator(settings.mapSize, light, false, camera);
+  // Packed byte depth needs all four channels.
+  const generator = new ShadowGenerator(settings.mapSize, light, false, camera, depthIsFloat);
   generator.bias = settings.babylonBias;
   generator.normalBias = settings.babylonNormalBias;
   generator.frustumEdgeFalloff = settings.frustumEdgeFalloff;
