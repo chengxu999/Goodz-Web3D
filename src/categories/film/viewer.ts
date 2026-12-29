@@ -37,6 +37,7 @@ export async function createFilmViewer(
     renderDevicePixelRatio: options.renderDevicePixelRatio,
     loadingTimeline: options.loadingTimeline,
     signal: options.signal,
+    restoreWebGLContext: options.restoreWebGLContext,
     displayRegion: options.displayRegion,
     displayRegionFitRatio: 0.82,
     transparentBackground: options.transparentBackground,

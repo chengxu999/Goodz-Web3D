@@ -202,6 +202,7 @@ export type CardBagViewerSpec = {
   assetRootName: string;
   modelUrl: string;
   renderDevicePixelRatio?: number;
+  restoreWebGLContext?: boolean;
   loadingTimeline?: LoadingTimelineContext;
   signal?: AbortSignal;
   centerImportedAsset?: boolean;
@@ -304,6 +305,7 @@ export async function createCardBagViewer({
   assetRootName,
   modelUrl,
   renderDevicePixelRatio,
+  restoreWebGLContext,
   loadingTimeline,
   centerImportedAsset = true,
   visualRootYawDegrees = 180,
@@ -380,6 +382,7 @@ export async function createCardBagViewer({
     item,
     debugPrefix,
     renderDevicePixelRatio,
+    restoreWebGLContext,
     loadingTimeline,
     engineAntialias: requestedEngineAntialias,
     postProcessingEnabled: enableRuntimeUnityPostProcessing,
