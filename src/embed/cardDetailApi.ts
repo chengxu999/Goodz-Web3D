@@ -37,7 +37,8 @@ export type CardDetail = {
   type: string;
   base_img_ui: string;
   main_texture: string;
-  /** 多层立牌从后到前的 2–4 张印图，main_texture 为底座。 */
+  base_type?: "flat" | "rocker";
+  /** 从后到前的印图。平底用 2–4 张，main_texture 为底座。摇椅底固定 3 张。 */
   plate_textures?: string[] | null;
   /** 75 线光栅卡传 1 至 3 张同尺寸附加图（右侧、左侧、外侧），横版只取第一张。 */
   frame_textures?: string[] | null;

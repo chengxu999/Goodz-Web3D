@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildItemFromCardDetail, mapCardTypeToCategoryId, selectFrontTexture } from "./cardDetailItem.ts";
 
-function embed(plates, base = "base.webp", preview = false) {
+function embed(plates, base = "base.webp", preview = false, base_type) {
   const card = {
-    id: 32, name: "Sky", type: "layered_standee", base_img_ui: "thumb.webp",
+    id: 32, base_type, name: "Sky", type: "layered_standee", base_img_ui: "thumb.webp",
     main_texture: base, plate_textures: plates, main_texture_sample: "sample.webp"
   };
   return buildItemFromCardDetail(mapCardTypeToCategoryId(card), selectFrontTexture({ card }, preview));
@@ -37,4 +37,16 @@ test("sample previews never use original plate or base images", () => {
   const item = embed(["back.webp", "front.webp"], "base.webp", true);
   assert.equal(item.baseUrl, "sample.webp");
   assert.deepEqual(item.plates.map(p => p.image), ["sample.webp", "sample.webp"]);
+});
+
+test("only the rocker requires exactly three ordered images and no printed base", () => {
+  const images = ["back.webp", "figure.webp", "front.webp"];
+  const item = embed(images, "", false, "rocker");
+  assert.equal(item.baseType, "rocker");
+  assert.deepEqual(item.plates.map(p => p.image), images);
+  assert.deepEqual(embed(images), embed(images, "base.webp", false, "flat"));
+  for (const count of [2, 4]) {
+    assert.throws(() => embed(Array(count).fill("x"), "", false, "rocker"),
+      new RegExp(`exactly 3 plates, received ${count}`));
+  }
 });

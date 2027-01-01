@@ -29,6 +29,50 @@ Open the [embed demo](../public/embed-demo.html?preset=layered-standee) and sele
 
 埋め込みデモで「ジオラマアクリルスタンド」を選びます。`cardDetail.card` の `type` を `layered_standee` に設定し、`main_texture` に台座の画像 URL、`plate_textures` に奥から手前の順で2〜4枚の画像 URL を指定します。デモの固定の輪郭（奥の円盤、中央の人物0〜2枚、手前の雲）に合わせてください。台座の溝は自動で配置されます。ドラッグで回転できます。
 
+### Rocker / 摇椅底 / 揺れる台座
+
+`cardDetail.card.base_type` defaults to `"flat"`. Set it to `"rocker"` for exactly three plates, ordered rear runner, figure, front runner. Use the sample outlines. The clear bridge has no print, so the rocker ignores `main_texture`. The [rocker sample](../index.html#/layered_standee/rocker) uses the following fields.
+
+`base_type` 省略或填 `"flat"` 时沿用平底。选 `"rocker"` 时固定三块竖板，按后弧板、人物、前弧板的顺序传图。透明横板无印刷，不读取底座图。图片需匹配样品轮廓。
+
+`base_type` を省略するか `"flat"` にすると通常の台座になります。`"rocker"` では奥の曲線パーツ、人物、手前の曲線パーツの順に見本と同じ輪郭の画像を3枚指定します。透明な横板に `main_texture` は使いません。
+
+```json
+{
+  "type": "layered_standee",
+  "base_type": "rocker",
+  "main_texture": "./assets/demo/layered-standee/rocker-back.webp",
+  "plate_textures": [
+    "./assets/demo/layered-standee/rocker-back.webp",
+    "./assets/demo/standee/lumia/front.webp",
+    "./assets/demo/layered-standee/rocker-front.webp"
+  ]
+}
+```
+
+After `await mountGoodzViewer(...)` or `await viewer.update(...)`, read `viewer.rocker` for the active item. It is undefined for flat bases. Left and right refer to the object as seen from the front, including when tapped from behind. Center taps alternate. Only a successful tap sends a notification. Dragging and scripted pushes do not.
+
+挂载或换款完成后重新读取 `viewer.rocker`，平底没有这个对象。左右以立牌正面为准，背面点画面左边会收到 `"right"`，该侧先下沉。中间交替，拖动和程序触发不回调。
+
+表示や切り替えが完了したら `viewer.rocker` を取得します。左右は正面基準で、中央を押すと左右が交互に切り替わります。ドラッグやプログラムからの操作では通知しません。
+
+```ts
+const rocker = viewer.rocker;
+if (rocker) {
+  const unsubscribe = rocker.onPress(side => console.log(side));
+  rocker.setSeparation(1);
+  rocker.setSeparation(0);
+  rocker.rock("left", 0.72);
+  unsubscribe();
+}
+```
+
+| Method | Contract |
+| --- | --- |
+| `setSeparation(progress: number): void` | Clamped to 0–1. 0 assembled, 1 fully apart. Resets motion. Above 0 the table shadow and rocking are disabled. 拆装进度，拆开时隐藏桌影并停摇。 |
+| `rock(side: "left" \| "right", strength?: number): void` | Push the chosen side down. Strength 0–1, default 0.72, 0 does nothing, values above 1 are capped. 指定先沉的一侧和力度。 |
+| `onPress(callback: (side: "left" \| "right") => void): () => void` | Returns an unsubscribe function. 点中后通知侧别，调用返回的函数取消监听。 |
+
 ## Badge films / 吧唧膜 / 缶バッジのフィルム
 
 Only `materials.Front[0]` changes between renders. The original flower was drawn with Canvas circles and Bézier curves. GoodZ Web3D rendered it with the same lighting, yaw −16° and pitch 10°.

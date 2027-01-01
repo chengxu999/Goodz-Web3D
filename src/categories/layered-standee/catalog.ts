@@ -1,9 +1,11 @@
 import { assetUrl } from "../assetUrl";
 import type { CatalogCategory, CatalogItemBase } from "../types";
 import layout from "./layout.json";
+import rocker from "./rocker.json";
 
 export type Plate = (typeof layout.plates)[number];
-export type LayeredStandeeItem = CatalogItemBase & typeof layout & { baseUrl: string };
+export type FlatStandee = typeof layout & { baseType?: "flat"; baseUrl: string };
+export type LayeredStandeeItem = CatalogItemBase & (FlatStandee | (typeof rocker & { baseType: "rocker" }));
 export type LayeredStandeeCategory = CatalogCategory<LayeredStandeeItem, null> & {
   id: "layered_standee";
 };
@@ -20,6 +22,14 @@ export const LAYERED_STANDEE_CATEGORY: LayeredStandeeCategory = {
     baseUrl: assetUrl("assets/demo/layered-standee/base.webp"),
     ...layout,
     plates: layout.plates.map(plate => ({ ...plate, image: assetUrl(`assets/demo/${plate.image}`) }))
+  }, {
+    id: "demo-rocker",
+    name: "星空摇椅",
+    code: "LAYERED-02",
+    thumbnailUrl: assetUrl("assets/demo/layered-standee/rocker-back.webp"),
+    baseType: "rocker",
+    ...rocker,
+    plates: rocker.plates.map(plate => ({ ...plate, image: assetUrl(`assets/demo/${plate.image}`) }))
   }]
 };
 
@@ -30,7 +40,14 @@ export class LayeredStandeeError extends Error {
   }
 }
 
-function checkCount(count: number) {
+function checkCount(count: number, baseType?: "flat" | "rocker") {
+  if (baseType === "rocker" && count !== 3) {
+    throw new LayeredStandeeError(
+      `The rocker requires exactly 3 plates, received ${count}.`,
+      `摇椅底需要正好 3 块板，当前有 ${count} 块。`,
+      `揺れる台座にはパーツが3枚必要です。現在は${count}枚です。`
+    );
+  }
   if (count < 2 || count > 4) {
     throw new LayeredStandeeError(
       `Layered acrylic stand requires 2 to 4 plates, received ${count}.`,
@@ -40,8 +57,8 @@ function checkCount(count: number) {
   }
 }
 
-export function orderedPlates(plates: Plate[]) {
-  checkCount(plates.length);
+export function orderedPlates(plates: Plate[], baseType?: "flat" | "rocker") {
+  checkCount(plates.length, baseType);
   return [...plates].sort((a, b) => a.z - b.z);
 }
 
@@ -61,9 +78,13 @@ function artworkUrl(url: string, index?: number) {
   return url.trim();
 }
 
-export function layeredArtwork(base: string, images?: string[] | null) {
+export function layeredArtwork(base: string, images?: string[] | null, baseType?: "flat" | "rocker") {
   const urls = Array.isArray(images) ? images : [];
-  checkCount(urls.length);
+  checkCount(urls.length, baseType);
+  if (baseType === "rocker") {
+    const plates = rocker.plates.map((plate, i) => ({ ...plate, image: artworkUrl(urls[i], i) }));
+    return { ...rocker, baseType, plates };
+  }
   const [back, middle, front] = layout.plates;
   const last = urls.length - 1;
   const plates = urls.map((url, i) => ({

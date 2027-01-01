@@ -1,5 +1,6 @@
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
-import type { LayeredStandeeItem, Plate } from "./catalog";
+import type { FlatStandee, Plate } from "./catalog";
+import rocker from "./rocker.json";
 
 type Point = [number, number];
 const BEVEL = 5;
@@ -20,7 +21,7 @@ function rectangle(left: number, right: number, low: number, high: number): Poin
   return [[left, low], [right, low], [right, high], [left, high]];
 }
 
-function roundedBase({ width, depth, radius }: LayeredStandeeItem["base"]) {
+function roundedBase({ width, depth, radius }: FlatStandee["base"]) {
   const ring: Point[] = [];
   for (let corner = 0; corner < 4; corner++) {
     const cx = (width / 2 - radius) * (corner === 0 || corner === 3 ? 1 : -1);
@@ -112,11 +113,38 @@ export function plateGeometry(plate: Plate, thickness: number) {
   return slab([points], thickness, false);
 }
 
-export function baseGeometry({ base, thickness, plates }: LayeredStandeeItem) {
+export function baseGeometry({ base, thickness, plates }: FlatStandee) {
   const holes = plates.map(plate => {
     const [l, r] = foot(plate);
     const half = thickness / 2 + 4;
     return rectangle(l + 12, r - 12, -plate.z - half, -plate.z + half);
   });
   return slab([roundedBase(base), ...holes], base.thickness, true);
+}
+
+// Rocker outlines are in stand units, including the matching circular cuts.
+export function runnerGeometry(plate: Plate) {
+  const rings = [plate.outline.map(([x, y]): Point => [x, y])];
+  const [half, low, high] = rocker.slot;
+  if (plate.z !== 0) rings.push(rectangle(-half, half, low, high).reverse());
+  return slab(rings, rocker.thickness, false);
+}
+
+export function bridgeGeometry() {
+  const { tenon: t, foot: [left, right], thickness } = rocker.bridge;
+  const ring: Point[] = [
+    [-t, -214], [t, -214], [t, -158], [174, -158], [192, -150], [200, -132],
+    [200, 132], [192, 150], [174, 158], [t, 158], [t, 214], [-t, 214], [-t, 158],
+    [-174, 158], [-192, 150], [-200, 132], [-200, -132], [-192, -150], [-174, -158], [-t, -158]
+  ];
+  return slab([ring, rectangle(left - 4, right + 4, -23, 23).reverse()], thickness, true);
+}
+
+export function tableGeometry() {
+  const data = new VertexData();
+  data.positions = [-1500, 0, -1500, 1500, 0, -1500, 1500, 0, 1500, -1500, 0, 1500];
+  data.indices = [0, 1, 2, 0, 2, 3];
+  data.normals = [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0];
+  data.uvs = Array(8).fill(0);
+  return data;
 }

@@ -278,7 +278,7 @@ export function buildItemFromCardDetail(
     }
 
     case "layered_standee":
-      return { ...base, ...layeredArtwork(card.main_texture, card.plate_textures) };
+      return { ...base, ...layeredArtwork(card.main_texture, card.plate_textures, card.base_type) };
 
     case "acrylic_stand":
       return {

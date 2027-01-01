@@ -39,7 +39,14 @@ export type ViewerBacklightControl = {
   setIntensity(intensity: number): void;
 };
 
+export type RockerSide = "left" | "right";
+
 export type ViewerRuntime = {
+  readonly rocker?: {
+    setSeparation(progress: number): void;
+    rock(side: RockerSide, strength?: number): void;
+    onPress(callback: (side: RockerSide) => void): () => void;
+  };
   resize(): void;
   dispose(): void;
   layerDebug?: ViewerLayerDebug;

@@ -106,6 +106,7 @@ export type MountedGoodzViewer = {
   setRotation(yawDegrees: number, pitchDegrees?: number, options?: SetTurntableRotationOptions): void;
   /** 读取当前朝向（度）。加载中或已销毁时返回 null。可配合 update() 在轮播切换后恢复原角度。 */
   getRotation(): TurntableRotation | null;
+  readonly rocker?: ViewerRuntime["rocker"];
   /**
    * 导出当前画面展示区域的 alpha map：PNG dataURL（data:image/png;base64,...），
    * 物品区域非透明、其余全透明。物理像素分辨率（DPR>1 时为 CSS 尺寸 × DPR，
@@ -676,6 +677,9 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
       } else {
         pendingRotation = { yaw: yawDegrees, pitch: pitchDegrees, options };
       }
+    },
+    get rocker() {
+      return disposed ? undefined : activeSlot?.viewer?.rocker;
     },
     getRotation() {
       return activeSlot?.viewer?.getRotation() ?? null;
